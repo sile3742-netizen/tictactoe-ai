@@ -1,4 +1,5 @@
 import tkinter as tk
+import random
 
 current_player = None   # will become "X" or "O"
 buttons = []
@@ -14,9 +15,14 @@ def new_board() -> list:
 board = new_board()
 
 # mutate board
-def make_move(board, pos):
-    board[pos[0]][pos[1]] = current_player
-    buttons[pos[0]][pos[1]].config(text=current_player)
+def make_move(board, pos, player):
+    board[pos[0]][pos[1]] = player
+
+def game_over():
+    for row in buttons:
+        for b in row:
+            b.config(state="disabled")
+
 
 def get_winner(board):
     combos = [
@@ -30,31 +36,37 @@ def get_winner(board):
 
     for combo in combos:
         if (combo[0] is not None) and combo[0] == combo[1] == combo[2]:
-            return str(combo[0] + " wins")
+            return (combo[0])
+        
+    return None
 
 def is_draw(board):
-    if None not in board[0]:
-        if None not in board[1]:
-            if None not in board[2]:
-                if get_winner(board) == None: print("Draw.")
+    if all(None not in row for row in board):
+        if get_winner(board) == None: return True
+    return False
 
 
 def on_click(row, col):
+    if (board[row][col] is not None): return
+
     global current_player
     print(current_player, "clicked", row, col)
-    make_move(board, (row,col))
-    if get_winner(board): print(get_winner(board))
-    is_draw(board)
-    
-    
-   
 
+    make_move(board, (row,col), current_player)
+    buttons[row][col].config(text=current_player)
+
+    winner = get_winner(board)
+    if winner: 
+        game_over()
+        message = winner + " wins!"
+        window.after(800, lambda: show_end_screen(message))
+        window.after(10000, lambda: replay(end_frame))
+
+    if is_draw(board): window.title("Draw.")
+    
     if current_player == "O":
         current_player = "X"
     else: current_player = "O"
-
-
-    # Later: make_move, update text, check winner, switch current_player
 
 def choose(symbol):
     global current_player
@@ -63,6 +75,7 @@ def choose(symbol):
     build_board()              # show the grid
 
 def build_board():
+    global board_frame
     board_frame = tk.Frame(window)
     board_frame.pack()
     for r in range(3):
@@ -74,17 +87,68 @@ def build_board():
             row_of_buttons.append(b)
         buttons.append(row_of_buttons)
 
+def show_end_screen(message):
+    board_frame.destroy()
+
+    global end_frame
+    end_frame = tk.Frame(window)
+    end_frame.pack()
+    canvas = tk.Canvas(end_frame, width=300, height=300, bg="white", highlightthickness=0)
+    canvas.pack()
+
+    # Make confetti pieces above the top edge, each with its own speed
+    colors = ["red", "gold", "blue", "green", "purple", "orange"]
+    pieces = []
+    for _ in range(60):
+        x = random.randint(0, 300)
+        y = random.randint(-300, 0)
+        piece = canvas.create_rectangle(x, y, x + 8, y + 12,
+                                        fill=random.choice(colors), outline="")
+        pieces.append((piece, random.uniform(2, 6)))
+
+    # Text is created last so it's drawn on top of the confetti
+    canvas.create_text(150, 150, text=message, font=("Arial", 28, "bold"))
+
+    def fall():
+        if not canvas.winfo_exists():     # stop once the screen is gone
+            return
+        for piece, speed in pieces:
+            canvas.move(piece, 0, speed)
+            if canvas.coords(piece)[1] > 300:   # past the bottom? back to the top
+                canvas.move(piece, 0, -320)
+        window.after(30, fall)            # about 33 frames per second
+
+    fall()
+
+def replay(end_frame):
+    if not end_frame.winfo_exists():   # already replayed, so ignore
+        return
+    
+    global board, current_player
+    end_frame.destroy()
+    board = new_board()
+    buttons.clear()
+    current_player = None
+    build_start_screen()
+    tk.Button(end_frame, text="Play again", font=("Arial", 18),
+              command=lambda: replay(end_frame)).pack(pady=10)
+
 window = tk.Tk()
 window.title("Tic-Tac-Toe")
 
-start_frame = tk.Frame(window)
-start_frame.pack(padx=20, pady=20)
-tk.Label(start_frame, text="Player 1, choose:", font=("Arial", 18)).pack()
-tk.Button(start_frame, text="X", width=6, font=("Arial", 24),
+def build_start_screen():
+    global start_frame
+    start_frame = tk.Frame(window)
+    start_frame.pack(padx=20, pady=20)
+    tk.Label(start_frame, text="Player 1, choose:", font=("Arial", 18)).pack()
+    tk.Button(start_frame, text="X", width=6, font=("Arial", 24),
           command=lambda: choose("X")).pack(side="left", padx=10)
-tk.Button(start_frame, text="O", width=6, font=("Arial", 24),
+    tk.Button(start_frame, text="O", width=6, font=("Arial", 24),
           command=lambda: choose("O")).pack(side="left", padx=10)
 
+build_start_screen()
+
 window.mainloop()
-    
+
+
 
