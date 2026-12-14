@@ -80,7 +80,7 @@ def on_click(row, col):
     window.after(1000,lambda: ai_turn())
 
 def ai_turn():
-    move = find_winning_moves_ai(board)
+    move = find_winning_moves_ai(board, current_player)
     play_move(move[0], move[1])
     global waiting_for_ai
     waiting_for_ai = False
@@ -181,13 +181,14 @@ def legal_moves(board):
 def random_ai(board):
     return random.choice(legal_moves(board))
 
-def find_winning_moves_ai(board):
-    global current_player
+def find_winning_moves_ai(board, player):
 
     for move in legal_moves(board):
         r = move[0]
         c = move[1]
-        if get_winner(make_move(board, (r,c), current_player)):
+        board_copy = [row[:] for row in board]
+        make_move(board_copy, (r,c), player)
+        if get_winner(board_copy):
             return move
 
     return random_ai(board)
@@ -208,4 +209,7 @@ def build_start_screen():
 
 build_start_screen()
 
-window.m
+window.mainloop()
+
+
+
