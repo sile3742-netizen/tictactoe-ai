@@ -2,6 +2,7 @@ import tkinter as tk
 import random
 
 current_player = None   # will become "X" or "O"
+waiting_for_ai = False #ai move flag
 buttons = []
 
 def new_board() -> list:
@@ -16,6 +17,31 @@ board = new_board()
 
 def make_move(board, pos, player):
     board[pos[0]][pos[1]] = player
+
+def play_move(row, col):
+    global current_player
+    print(current_player, "clicked", row, col)
+    
+    make_move(board, (row,col), current_player)
+    buttons[row][col].config(text=current_player)
+    
+    winner = get_winner(board)
+    if winner: 
+        game_over()
+        message = winner + " wins!"
+        window.after(1000, lambda: show_end_screen_win(message))
+        return True
+    
+    if is_draw(board): 
+        game_over()
+        window.after(1000,lambda: show_end_screen_draw())
+        return True        
+        
+    if current_player == "O":
+        current_player = "X"
+    else: current_player = "O"
+
+    return False
 
 def game_over():
     for row in buttons:
@@ -44,31 +70,21 @@ def is_draw(board):
     return False
 
 def on_click(row, col):
-    if (board[row][col] is not None): return
+    global waiting_for_ai
+    if waiting_for_ai or board[row][col] is not None: 
+        return
 
-    global current_player
-    print(current_player, "clicked", row, col)
-
-    make_move(board, (row,col), current_player)
-    buttons[row][col].config(text=current_player)
-
-    winner = get_winner(board)
-    if winner: 
-        game_over()
-        message = winner + " wins!"
-        window.after(1000, lambda: show_end_screen_win(message))
-
-    if is_draw(board): 
-        game_over()
-        window.after(1000,lambda: show_end_screen_draw())
-        
+    play_move(row,col)
     
-    if current_player == "O":
-        current_player = "X"
-    else: current_player = "O"
+    waiting_for_ai = True
+    window.after(1000,lambda: ai_turn())
 
-    window.after(1000,lambda: random_ai(board))
-
+def ai_turn():
+    move = random_ai(board)
+    play_move(move[0], move[1])
+    global waiting_for_ai
+    waiting_for_ai = False
+    
 def choose(symbol):
     global current_player
     current_player = symbol
@@ -144,54 +160,27 @@ def replay(end_frame):
     if not end_frame.winfo_exists():   # already replayed, so ignore
         return
     
-    global board, current_player
+    global board, current_player, waiting_for_ai
     end_frame.destroy()
     board = new_board()
     buttons.clear()
     current_player = None
+    waiting_for_ai = False
     build_start_screen()
 
 def legal_moves(board):
     moves = []
 
-    for r in range(0,3):
-        for c in range(0,3):
-            if board[r][c] == None:
+    for r in range(3):
+        for c in range(3):
+            if board[r][c] is None:
                 moves.append((r,c))
 
     return moves
 
 def random_ai(board):
-    random_move = random.choice(legal_moves(board))
-    row = random_move[0]
-    col = random_move[1]
-    
-    global current_player
-    print(current_player, "clicked", row, col)
-
-    make_move(board, (row,col), current_player)
-    buttons[row][col].config(text=current_player)
-
-    winner = get_winner(board)
-    if winner: 
-        game_over()
-        message = winner + " wins!"
-        window.after(1000, lambda: show_end_screen_win(message))
-
-    if is_draw(board): 
-        game_over()
-        window.after(1000,lambda: show_end_screen_draw())
-        
-    
-    if current_player == "O":
-        current_player = "X"
-    else: current_player = "O"
-
-
-
-
-
-
+    return random.choice(legal_moves(board))
+   
 window = tk.Tk()
 window.title("Tic-Tac-Toe")
 
