@@ -74,13 +74,13 @@ def on_click(row, col):
     if waiting_for_ai or board[row][col] is not None: 
         return
 
-    play_move(row,col)
+    if play_move(row,col): return
     
     waiting_for_ai = True
     window.after(1000,lambda: ai_turn())
 
 def ai_turn():
-    move = random_ai(board)
+    move = find_winning_moves_ai(board)
     play_move(move[0], move[1])
     global waiting_for_ai
     waiting_for_ai = False
@@ -180,7 +180,19 @@ def legal_moves(board):
 
 def random_ai(board):
     return random.choice(legal_moves(board))
-   
+
+def find_winning_moves_ai(board):
+    global current_player
+
+    for move in legal_moves(board):
+        r = move[0]
+        c = move[1]
+        if get_winner(make_move(board, (r,c), current_player)):
+            return move
+
+    return random_ai(board)
+
+
 window = tk.Tk()
 window.title("Tic-Tac-Toe")
 
@@ -196,7 +208,4 @@ def build_start_screen():
 
 build_start_screen()
 
-window.mainloop()
-
-
-
+window.m
