@@ -38,7 +38,7 @@ def play_move(row, col):
         return True        
         
     if current_player == "O":
-        current_player = "X"
+            current_player = "X"
     else: current_player = "O"
 
     return False
@@ -80,7 +80,7 @@ def on_click(row, col):
     window.after(1000,lambda: ai_turn())
 
 def ai_turn():
-    move = find_winning_moves_ai(board, current_player)
+    move = find_winning_and_losing_moves_ai(board, current_player)
     play_move(move[0], move[1])
     global waiting_for_ai
     waiting_for_ai = False
@@ -181,14 +181,23 @@ def legal_moves(board):
 def random_ai(board):
     return random.choice(legal_moves(board))
 
-def find_winning_moves_ai(board, player):
+def find_winning_and_losing_moves_ai(board, player):
 
     for move in legal_moves(board):
         r = move[0]
         c = move[1]
-        board_copy = [row[:] for row in board]
-        make_move(board_copy, (r,c), player)
-        if get_winner(board_copy):
+        board_copy_win = [row[:] for row in board]
+        make_move(board_copy_win, (r,c), player)
+        if get_winner(board_copy_win):
+            return move
+
+        if player == "O":
+            player = "X"
+        else: player = "O"
+
+        board_copy_lose = [row[:] for row in board]
+        make_move(board_copy_win, (r,c), player)
+        if get_winner(board_copy_lose):
             return move
 
     return random_ai(board)
