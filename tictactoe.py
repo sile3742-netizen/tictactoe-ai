@@ -14,7 +14,6 @@ def new_board() -> list:
 
 board = new_board()
 
-# mutate board
 def make_move(board, pos, player):
     board[pos[0]][pos[1]] = player
 
@@ -22,7 +21,6 @@ def game_over():
     for row in buttons:
         for b in row:
             b.config(state="disabled")
-
 
 def get_winner(board):
     combos = [
@@ -45,7 +43,6 @@ def is_draw(board):
         if get_winner(board) == None: return True
     return False
 
-
 def on_click(row, col):
     if (board[row][col] is not None): return
 
@@ -59,14 +56,18 @@ def on_click(row, col):
     if winner: 
         game_over()
         message = winner + " wins!"
-        window.after(800, lambda: show_end_screen(message))
-        window.after(10000, lambda: replay(end_frame))
+        window.after(1000, lambda: show_end_screen_win(message))
 
-    if is_draw(board): window.title("Draw.")
+    if is_draw(board): 
+        game_over()
+        window.after(1000,lambda: show_end_screen_draw())
+        
     
     if current_player == "O":
         current_player = "X"
     else: current_player = "O"
+
+    window.after(1000,lambda: random_ai(board))
 
 def choose(symbol):
     global current_player
@@ -87,7 +88,7 @@ def build_board():
             row_of_buttons.append(b)
         buttons.append(row_of_buttons)
 
-def show_end_screen(message):
+def show_end_screen_win(message):
     board_frame.destroy()
 
     global end_frame
@@ -119,6 +120,25 @@ def show_end_screen(message):
         window.after(30, fall)            # about 33 frames per second
 
     fall()
+    
+    window.after(10000, lambda: replay(end_frame))
+    tk.Button(end_frame, text="Play again", font=("Arial", 18), 
+              command=lambda: replay(end_frame)).pack(pady=10)
+
+def show_end_screen_draw():
+    board_frame.destroy()
+
+    global end_frame
+    end_frame = tk.Frame(window)
+    end_frame.pack()
+    canvas = tk.Canvas(end_frame, width=300, height=300, bg="white", highlightthickness=0)
+    canvas.pack()
+
+    canvas.create_text(150, 150, text = "Draw", font=("Arial", 28, "bold"))
+
+    window.after(10000, lambda: replay(end_frame))
+    tk.Button(end_frame, text="Play again", font=("Arial", 18), 
+              command=lambda: replay(end_frame)).pack(pady=10)
 
 def replay(end_frame):
     if not end_frame.winfo_exists():   # already replayed, so ignore
@@ -130,8 +150,47 @@ def replay(end_frame):
     buttons.clear()
     current_player = None
     build_start_screen()
-    tk.Button(end_frame, text="Play again", font=("Arial", 18),
-              command=lambda: replay(end_frame)).pack(pady=10)
+
+def legal_moves(board):
+    moves = []
+
+    for r in range(0,3):
+        for c in range(0,3):
+            if board[r][c] == None:
+                moves.append((r,c))
+
+    return moves
+
+def random_ai(board):
+    random_move = random.choice(legal_moves(board))
+    row = random_move[0]
+    col = random_move[1]
+    
+    global current_player
+    print(current_player, "clicked", row, col)
+
+    make_move(board, (row,col), current_player)
+    buttons[row][col].config(text=current_player)
+
+    winner = get_winner(board)
+    if winner: 
+        game_over()
+        message = winner + " wins!"
+        window.after(1000, lambda: show_end_screen_win(message))
+
+    if is_draw(board): 
+        game_over()
+        window.after(1000,lambda: show_end_screen_draw())
+        
+    
+    if current_player == "O":
+        current_player = "X"
+    else: current_player = "O"
+
+
+
+
+
 
 window = tk.Tk()
 window.title("Tic-Tac-Toe")
