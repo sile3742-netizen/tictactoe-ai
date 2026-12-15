@@ -182,22 +182,22 @@ def random_ai(board):
     return random.choice(legal_moves(board))
 
 def find_winning_and_losing_moves_ai(board, player):
+    opponent = "X" if player == "O" else "O"
 
     for move in legal_moves(board):
         r = move[0]
         c = move[1]
-        board_copy_win = [row[:] for row in board]
-        make_move(board_copy_win, (r,c), player)
-        if get_winner(board_copy_win):
+        board_copy = [row[:] for row in board]
+        make_move(board_copy, (r,c), player)
+        if get_winner(board_copy):
             return move
 
-        if player == "O":
-            player = "X"
-        else: player = "O"
-
-        board_copy_lose = [row[:] for row in board]
-        make_move(board_copy_win, (r,c), player)
-        if get_winner(board_copy_lose):
+    for move in legal_moves(board):
+        r = move[0]
+        c = move[1]
+        board_copy = [row[:] for row in board]
+        make_move(board_copy, (r,c), opponent)
+        if get_winner(board_copy):
             return move
 
     return random_ai(board)
