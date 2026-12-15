@@ -3,7 +3,7 @@ import random
 
 current_player = None   # will become "X" or "O"
 waiting_for_ai = False #ai move flag
-ai_num = None # ai number (Easy, Med, Hard)
+ai_level = None # None = two humans, otherwise "easy", "medium" or "hard"
 buttons = []
 
 def new_board() -> list:
@@ -76,26 +76,29 @@ def on_click(row, col):
         return
 
     if play_move(row,col): return
-    
+
+    if ai_level is None:   # two humans: no AI turn
+        return
+
     waiting_for_ai = True
     window.after(1000,lambda: ai_turn())
 
 def ai_turn():
     global waiting_for_ai
-    if ai_num == 1:
+    if ai_level == "easy":
         move = random_ai(board)
-    elif ai_num == 2:
+    elif ai_level == "medium":   
         move = find_winning_and_losing_moves_ai(board, current_player)
-    else: 
-        return
-    
+    elif ai_level == "hard":
+        move = minimax_ai(board,current_player)
+
     play_move(move[0], move[1])
     waiting_for_ai = False
 
-def choose_ai(num):
-    global current_player, ai_num
+def choose_ai(level):
+    global current_player, ai_level
     current_player = "X"
-    ai_num = num
+    ai_level = level
     computer_frame.destroy()
     build_board()
 
@@ -152,7 +155,7 @@ def show_end_screen_win(message):
 
     fall()
     
-    window.after(10000, lambda: replay(end_frame))
+    window.after(10000, lambda f=end_frame: replay(f))
     tk.Button(end_frame, text="Play again", font=("Arial", 18), 
               command=lambda: replay(end_frame)).pack(pady=10)
 
@@ -167,7 +170,7 @@ def show_end_screen_draw():
 
     canvas.create_text(150, 150, text = "Draw", font=("Arial", 28, "bold"))
 
-    window.after(10000, lambda: replay(end_frame))
+    window.after(10000, lambda f=end_frame: replay(f))
     tk.Button(end_frame, text="Play again", font=("Arial", 18), 
               command=lambda: replay(end_frame)).pack(pady=10)
 
@@ -175,12 +178,14 @@ def replay(end_frame):
     if not end_frame.winfo_exists():   # already replayed, so ignore
         return
     
-    global board, current_player, waiting_for_ai
+    global board, current_player, waiting_for_ai, ai_level
     end_frame.destroy()
     board = new_board()
     buttons.clear()
     current_player = None
     waiting_for_ai = False
+    ai_level = None
+    window.title("Tic-Tac-Toe")
     build_start_screen()
 
 def legal_moves(board):
@@ -217,6 +222,51 @@ def find_winning_and_losing_moves_ai(board, player):
 
     return random_ai(board)
 
+def minimax_scores(board, player):
+    opponent = "X" if player == "O" else "O"
+
+    if get_winner(board) == "X":
+        return 10
+    elif get_winner(board) == "O":
+        return -10
+    elif is_draw(board):
+        return 0
+
+    scores = []
+    for move in legal_moves(board):
+        r = move[0]
+        c = move[1]
+        board_copy = [row[:] for row in board]
+        make_move(board_copy, (r,c), player)
+        
+        score = minimax_scores(board_copy, opponent)
+        scores.append(score)
+
+    if player == "X":
+        return max(scores)
+    else: 
+        return min(scores)
+
+def minimax_ai(board, player):
+    for move in legal_moves(board):
+        r = move[0]
+        c = move[1]
+        board_copy = [row[:] for row in board]
+        make_move(board_copy, (r,c), player)
+        if minimax_scores(board_copy, player) == -10:
+            return move
+
+    for move in legal_moves(board):
+        r = move[0]
+        c = move[1]
+        board_copy = [row[:] for row in board]
+        make_move(board_copy, (r,c), player)
+        if minimax_scores(board_copy, player) == 0:
+            return move
+
+    return random_ai(board)
+
+
 
 window = tk.Tk()
 window.title("Tic-Tac-Toe")
@@ -226,9 +276,9 @@ def build_start_screen():
     start_frame = tk.Frame(window)
     start_frame.pack(padx=20, pady=20)
     tk.Label(start_frame, text="Choose Mode", font = ("Arial", 18)).pack()
-    tk.Button(start_frame, text="Human", width=6, font=("Arial", 24),
+    tk.Button(start_frame, text="Human", width=8, font=("Arial", 24),
               command=lambda: choose_human()).pack(side="left", padx=10)
-    tk.Button(start_frame, text="Computer", width=6, font=("Arial", 24),
+    tk.Button(start_frame, text="Computer", width=8, font=("Arial", 24),
               command=lambda: choose_computer()).pack(side="left", padx=10)
 
 def choose_human():
@@ -248,12 +298,12 @@ def choose_computer():
     computer_frame = tk.Frame(window)
     computer_frame.pack(padx=20, pady=20)
     tk.Label(computer_frame, text="Choose difficulty:", font=("Arial", 18)).pack()
-    tk.Button(computer_frame, text="Easy", width=6, font=("Arial", 24), 
-              command=lambda: choose_ai(0)).pack(side="left", padx=10)
-    tk.Button(computer_frame, text="Medium", width=6, font=("Arial", 24),
-              command=lambda: choose_ai(1)).pack(side="left", padx=10)
-    tk.Button(computer_frame, text = "Hard", width=6, font = ("Arial", 24), 
-              command=lambda: choose_ai(2)).pack(side="left", padx=10)
+    tk.Button(computer_frame, text="Easy", width=7, font=("Arial", 24), 
+              command=lambda: choose_ai("easy")).pack(side="left", padx=10)
+    tk.Button(computer_frame, text="Medium", width=7, font=("Arial", 24),
+              command=lambda: choose_ai("medium")).pack(side="left", padx=10)
+    tk.Button(computer_frame, text = "Hard", width=7, font = ("Arial", 24), 
+              command=lambda: choose_ai("hard")).pack(side="left", padx=10)
 
 build_start_screen()
 
