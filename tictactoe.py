@@ -3,6 +3,7 @@ import random
 
 current_player = None   # will become "X" or "O"
 waiting_for_ai = False #ai move flag
+ai_num = None # ai number (Easy, Med, Hard)
 buttons = []
 
 def new_board() -> list:
@@ -80,15 +81,29 @@ def on_click(row, col):
     window.after(1000,lambda: ai_turn())
 
 def ai_turn():
-    move = find_winning_and_losing_moves_ai(board, current_player)
-    play_move(move[0], move[1])
     global waiting_for_ai
-    waiting_for_ai = False
+    if ai_num == 1:
+        move = random_ai(board)
+    elif ai_num == 2:
+        move = find_winning_and_losing_moves_ai(board, current_player)
+    else: 
+        return
     
-def choose(symbol):
+    play_move(move[0], move[1])
+    waiting_for_ai = False
+
+def choose_ai(num):
+    global current_player, ai_num
+    current_player = "X"
+    ai_num = num
+    computer_frame.destroy()
+    build_board()
+
+
+def choose_player(symbol):
     global current_player
     current_player = symbol
-    start_frame.destroy()      # remove the start screen
+    human_frame.destroy()      # remove the start screen
     build_board()              # show the grid
 
 def build_board():
@@ -210,11 +225,35 @@ def build_start_screen():
     global start_frame
     start_frame = tk.Frame(window)
     start_frame.pack(padx=20, pady=20)
-    tk.Label(start_frame, text="Player 1, choose:", font=("Arial", 18)).pack()
-    tk.Button(start_frame, text="X", width=6, font=("Arial", 24),
-          command=lambda: choose("X")).pack(side="left", padx=10)
-    tk.Button(start_frame, text="O", width=6, font=("Arial", 24),
-          command=lambda: choose("O")).pack(side="left", padx=10)
+    tk.Label(start_frame, text="Choose Mode", font = ("Arial", 18)).pack()
+    tk.Button(start_frame, text="Human", width=6, font=("Arial", 24),
+              command=lambda: choose_human()).pack(side="left", padx=10)
+    tk.Button(start_frame, text="Computer", width=6, font=("Arial", 24),
+              command=lambda: choose_computer()).pack(side="left", padx=10)
+
+def choose_human():
+    global human_frame
+    start_frame.destroy()
+    human_frame = tk.Frame(window)
+    human_frame.pack(padx=20, pady=20)
+    tk.Label(human_frame, text="Player 1, choose:", font=("Arial", 18)).pack()
+    tk.Button(human_frame, text="X", width=6, font=("Arial", 24), 
+              command=lambda: choose_player("X")).pack(side="left", padx=10)
+    tk.Button(human_frame, text="O", width=6, font=("Arial", 24),
+              command=lambda: choose_player("O")).pack(side="left", padx=10)
+    
+def choose_computer():
+    global computer_frame
+    start_frame.destroy()
+    computer_frame = tk.Frame(window)
+    computer_frame.pack(padx=20, pady=20)
+    tk.Label(computer_frame, text="Choose difficulty:", font=("Arial", 18)).pack()
+    tk.Button(computer_frame, text="Easy", width=6, font=("Arial", 24), 
+              command=lambda: choose_ai(0)).pack(side="left", padx=10)
+    tk.Button(computer_frame, text="Medium", width=6, font=("Arial", 24),
+              command=lambda: choose_ai(1)).pack(side="left", padx=10)
+    tk.Button(computer_frame, text = "Hard", width=6, font = ("Arial", 24), 
+              command=lambda: choose_ai(2)).pack(side="left", padx=10)
 
 build_start_screen()
 
